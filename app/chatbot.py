@@ -1,8 +1,5 @@
-"""Chatbot RAG: rewrite query + hybrid retrieval + rerank + generasi Gemini (cell 13-14 notebook).
+# Chatbot RAG: rewrite query + hybrid retrieval + rerank + generasi Gemini.
 
-Berbeda dari notebook, kelas ini STATELESS: riwayat percakapan dikirim sebagai argumen
-(diambil dari database per session_id), sehingga aman dipakai banyak pengguna sekaligus.
-"""
 import logging
 import re
 import time
@@ -16,23 +13,19 @@ from .retrieval import Retriever
 
 log = logging.getLogger(__name__)
 
-
 def bersihkan_sitasi(teks: str) -> str:
     return re.sub(r"\s*(\[\d+\])+", "", teks).strip()
 
-
 def potong(teks: str, n: int) -> str:
     return teks if len(teks) <= n else teks[:n].rstrip() + "…"
-
 
 class RAGChatbot:
     def __init__(self, retriever: Retriever):
         self.retriever = retriever
         self.chunks = retriever.chunks
 
-    # ---- query rewriting (follow-up -> pertanyaan mandiri + variasi pencarian) ----
+    # query rewriting (follow-up -> pertanyaan mandiri + variasi pencarian)
     def tulis_ulang_query(self, pertanyaan, riwayat):
-        """Aman: bila gagal, memakai pertanyaan asli."""
         if riwayat:
             r = "\n".join(f"Pengguna: {u}\nAsisten: {potong(bersihkan_sitasi(a), 300)}"
                           for u, a in riwayat[-config.MEMORY_TURNS:])
@@ -52,7 +45,7 @@ class RAGChatbot:
         variasi = [v.strip() for v in re.findall(r"^\s*VARIASI\s*\d*\s*:\s*(.+)$", out, re.M)][:2]
         return mandiri, variasi
 
-    # ---- penyusunan prompt ----
+    # penyusunan prompt
     def susun_pesan(self, pertanyaan, mandiri, terpilih, riwayat):
         konteks = "\n\n".join(
             f"[{n}] Sumber: {self.chunks[i]['dokumen']} — {self.chunks[i]['path']} (hal. {self.chunks[i]['hal']})\n"
@@ -69,9 +62,8 @@ class RAGChatbot:
         msgs.append({"role": "user", "content": isi})
         return msgs
 
-    # ---- daftar sumber (terstruktur, untuk ditampilkan di website) ----
+    # daftar sumber (terstruktur, untuk ditampilkan di website)
     def daftar_sumber(self, jawaban, terpilih):
-        """Sumber yang benar-benar dikutip LLM ([n]); jika tidak ada kutipan, semua sumber yang dipakai."""
         dipakai = sorted({int(n) for n in re.findall(r"\[(\d+)\]", jawaban) if 1 <= int(n) <= len(terpilih)})
         if not dipakai:
             if POLA_TIDAK_ADA.search(jawaban):
@@ -83,9 +75,8 @@ class RAGChatbot:
             out.append(dict(no=n, dokumen=c["dokumen"], bagian=c["path"], halaman=c["hal"]))
         return out
 
-    # ---- inti ----
+    # inti
     def jawab(self, pertanyaan: str, riwayat=None, debug: bool = False) -> dict:
-        """riwayat: list of (pertanyaan, jawaban) terbaru di akhir. Return dict hasil lengkap."""
         riwayat = list(riwayat or [])
         pertanyaan = pertanyaan.strip()
         t0 = time.time()
@@ -97,7 +88,7 @@ class RAGChatbot:
             return dict(jawaban=teks, sumber=[], mandiri=pertanyaan, variasi=[], ditemukan=False,
                         waktu=time.time() - t0)
 
-        # 1) tulis ulang pertanyaan (follow-up -> mandiri) + variasi pencarian
+        # tulis ulang pertanyaan (follow-up: mandiri) + variasi pencarian
         if config.USE_QUERY_REWRITE:
             mandiri, variasi = self.tulis_ulang_query(pertanyaan, riwayat)
         else:
