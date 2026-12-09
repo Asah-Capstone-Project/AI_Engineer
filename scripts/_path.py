@@ -1,4 +1,3 @@
-"""Membuat `import app...` bisa dipakai saat skrip dijalankan dari folder mana pun."""
 import sys
 from pathlib import Path
 

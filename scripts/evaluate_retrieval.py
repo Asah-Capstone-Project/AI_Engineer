@@ -1,12 +1,6 @@
-"""Evaluasi retrieval TANPA LLM (cell 10 notebook): apakah potongan teks yang benar ikut terambil?
+# Evaluasi retrieval TANPA LLM: apakah potongan teks yang benar ikut terambil?
 
-    python scripts/evaluate_retrieval.py
-
-Gunakan ini untuk memastikan hasil di server sama baiknya dengan di notebook
-(terutama setelah mengganti TORCH_DTYPE, model embedding/reranker, atau dokumen).
-Tambahkan pertanyaan Anda sendiri ke UJI_RETRIEVAL.
-"""
-import _path  # noqa: F401
+import _path
 import logging
 
 from app.indexing import ensure_index, load_knowledge_base
@@ -26,7 +20,7 @@ UJI_RETRIEVAL = [
     ("Bagaimana standar aroma produk saat QC?",                       "tengik"),
     ("Kalau ada kecelakaan kerja harus bagaimana?",                   "kecelakaan kerja kepada Owner"),
     ("Bagaimana cara menangani komplain pelanggan?",                  "Mendengarkan keluhan pelanggan"),
-    ("Apa saja tugas production staff di bagian inventory?",          "Production Staff – Indrastuti"),
+    ("Apa saja tugas production staff di bagian inventory?",          "Production Staff - Indrastuti"),
     ("Alamat Bananettes di mana?",                                    "Swamandala"),
     ("Apa itu FIFO dan FEFO?",                                        "FEFO"),
     ("Data apa saja yang wajib dicatat saat order masuk?",            "Status pembayaran"),
@@ -54,13 +48,11 @@ def evaluasi_retrieval(retriever: Retriever):
         print(f"  - {q} -> lolos: {len(terpilih)} | skor tertinggi: {ranked[0][1]:.3f}" if ranked
               else f"  - {q} -> tidak ada kandidat")
 
-
 def main():
     embedder = load_embedder()
     ensure_index(embedder)
     kb = load_knowledge_base()
     evaluasi_retrieval(Retriever(kb, embedder, load_reranker()))
-
 
 if __name__ == "__main__":
     main()

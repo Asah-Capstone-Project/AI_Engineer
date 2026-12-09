@@ -1,9 +1,6 @@
-"""Chat di terminal (tanpa server) untuk mencoba chatbot + Gemini.
+# Chat di terminal (tanpa server) untuk mencoba chatbot + Gemini.
 
-    python scripts/chat_cli.py            # ketik "keluar" untuk berhenti
-    python scripts/chat_cli.py --debug    # tampilkan pertanyaan hasil rewrite & skor reranker
-"""
-import _path  # noqa: F401
+import _path
 import argparse
 import logging
 
@@ -14,7 +11,6 @@ from app.models import load_embedder, load_reranker
 from app.retrieval import Retriever
 
 logging.basicConfig(level=logging.WARNING)
-
 
 def main():
     ap = argparse.ArgumentParser()
@@ -45,7 +41,6 @@ def main():
         print(f"⏱️ {hasil['waktu']:.1f} detik\n")
         riwayat.append((q, hasil["jawaban"]))
         riwayat = riwayat[-config.MEMORY_TURNS:]
-
 
 if __name__ == "__main__":
     main()

@@ -1,13 +1,5 @@
-"""Bangun indeks dari PDF di folder doc/.
-
-    python scripts/build_index.py            # hanya jika PDF/pengaturan berubah
-    python scripts/build_index.py --force    # paksa bangun ulang
-
-Server juga melakukan ini otomatis saat start, tetapi menjalankannya di tahap build
-(Render) membuat server siap lebih cepat dan mengunduh model lebih dulu.
-Output memperlihatkan daftar chunk -> periksa apakah ada yang janggal.
-"""
-import _path  # noqa: F401
+# Bangun indeks dari PDF.
+import _path
 import argparse
 import logging
 
@@ -18,7 +10,6 @@ from app.chunking import daftar_pdf
 from app.indexing import CHUNKS_FILE, build_index, index_up_to_date
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-
 
 def main():
     ap = argparse.ArgumentParser()
