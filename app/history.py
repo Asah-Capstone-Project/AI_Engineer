@@ -1,10 +1,5 @@
-"""Penyimpanan riwayat percakapan per session_id.
+# Penyimpanan riwayat percakapan per session_id.
 
-- PostgresHistory : Neon PostgreSQL (dipakai bila DATABASE_URL diisi)
-- MemoryHistory   : disimpan di memori server (development / cadangan; hilang saat server restart)
-
-Riwayat dipakai chatbot untuk memahami pertanyaan lanjutan ("yang kedua?", "itu siapa?").
-"""
 import logging
 import threading
 from collections import OrderedDict
@@ -23,7 +18,6 @@ CREATE TABLE IF NOT EXISTS chat_history (
 );
 CREATE INDEX IF NOT EXISTS idx_chat_history_session ON chat_history (session_id, id DESC);
 """
-
 
 class MemoryHistory:
     backend = "memory"
@@ -59,8 +53,6 @@ class PostgresHistory:
 
     def __init__(self, dsn: str):
         from psycopg_pool import ConnectionPool
-        # prepare_threshold=None: mematikan prepared statement agar aman dengan pooler Neon (PgBouncer).
-        # check=...: memeriksa koneksi sebelum dipakai (Neon menutup koneksi idle / scale-to-zero).
         self._pool = ConnectionPool(
             conninfo=dsn, min_size=1, max_size=4, open=False, timeout=10,
             kwargs={"autocommit": True, "prepare_threshold": None},
@@ -106,7 +98,6 @@ class PostgresHistory:
 
 
 def buat_history_store():
-    """Postgres bila DATABASE_URL diisi dan bisa tersambung; jika tidak, memori (dengan peringatan)."""
     if config.DATABASE_URL:
         try:
             store = PostgresHistory(config.DATABASE_URL)

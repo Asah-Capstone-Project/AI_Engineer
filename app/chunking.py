@@ -1,8 +1,5 @@
-"""Chunking berbasis struktur + pengetahuan tambahan (cell 5 notebook).
+# Chunking berbasis struktur + pengetahuan tambahan.
 
-Satu bagian dokumen (judul + isinya) = satu chunk, lengkap dengan metadata
-(dokumen, jalur judul, halaman). Dokumen PDF dibaca dari folder `doc/`.
-"""
 import glob
 import os
 
@@ -11,13 +8,7 @@ from .parsing import parse_semua_pdf
 
 MAX_CHARS_CHUNK = config.MAX_CHARS_CHUNK
 
-# ------------------------------------------------------------
-# Pengetahuan tambahan (manual)
-# Beberapa isi PDF berupa GAMBAR (screenshot), sehingga teksnya tidak bisa dibaca otomatis.
-# Contoh: "format order WhatsApp" di halaman 3 SOP Pesanan. Isinya kita ketik ulang di sini
-# supaya chatbot bisa menjawab pertanyaan seperti "Apakah menerima COD?" atau "Alamat Bananettes di mana?".
-# Silakan koreksi / tambah item lain (daftar menu, harga, jam operasional, dll).
-# ------------------------------------------------------------
+# Pengetahuan tambahan
 PENGETAHUAN_TAMBAHAN = [
     dict(
         dokumen="SOP Pesanan",
@@ -55,11 +46,7 @@ PENGETAHUAN_TAMBAHAN = [
     ),
 ]
 
-# ------------------------------------------------------------
-# Chunking berbasis STRUKTUR: satu bagian (judul + isinya) = satu potongan.
-# Bagian yang terlalu panjang dipecah per baris, dengan overlap satu baris.
-# Setiap potongan membawa metadata: dokumen, jalur judul, halaman.
-# ------------------------------------------------------------
+# Chunking berbasis STRUKTUR
 def buat_chunks(sections, max_chars=MAX_CHARS_CHUNK):
     hasil = []
     for s in sections:
@@ -90,14 +77,12 @@ def buat_chunks(sections, max_chars=MAX_CHARS_CHUNK):
             ))
     return hasil
 
-
 def daftar_pdf():
-    """Semua file PDF di folder doc/ (termasuk subfolder), terurut."""
+    # Semua file PDF
     return sorted(glob.glob(os.path.join(str(config.DOC_DIR), "**", "*.pdf"), recursive=True))
 
-
 def muat_chunks():
-    """Baca semua PDF di folder doc/ -> parsing -> chunking. Mengembalikan list chunk ber-id."""
+    # Baca semua PDF lalu Mengembalikan list chunk ber-id.
     if not daftar_pdf():
         raise FileNotFoundError(
             f"Tidak ada file PDF di folder {config.DOC_DIR}. "

@@ -1,10 +1,5 @@
-"""Indeks pencarian: embedding (FAISS) + BM25 dengan stemming Bahasa Indonesia.
+# Indeks pencarian: embedding (FAISS) + BM25 dengan stemming Bahasa Indonesia.
 
-Alur:
-  1. build_index()  : baca PDF di doc/ -> chunk -> embedding -> simpan ke storage/
-  2. ensure_index() : jalankan build_index() hanya bila PDF / pengaturan berubah
-  3. load_knowledge_base() : muat dari storage/ -> FAISS + BM25 siap dipakai
-"""
 import hashlib
 import json
 import logging
@@ -24,9 +19,7 @@ CHUNKS_FILE = config.STORAGE_DIR / "chunks.json"
 EMB_FILE = config.STORAGE_DIR / "embeddings.npy"
 MANIFEST_FILE = config.STORAGE_DIR / "manifest.json"
 
-# ------------------------------------------------------------
-# Tokenisasi untuk BM25 (sama dengan notebook, cell 7)
-# ------------------------------------------------------------
+# Tokenisasi untuk BM25
 STOPWORDS_ID = set("""
 yang dan di ke dari untuk pada dengan atau ini itu adalah ialah dalam akan oleh juga sebagai serta agar supaya
 karena saat ketika jika apabila bila sudah telah belum masih para saya kami kita anda kamu dia mereka nya lah
@@ -34,28 +27,21 @@ kah pun bisa dapat harus perlu apa siapa kapan dimana mana bagaimana berapa meng
 tentang terhadap antara atas bawah sebelum sesudah setelah hingga sampai lalu kemudian tetapi namun hanya lebih sangat
 """.split())
 
-
 @lru_cache(maxsize=1)
 def _stemmer():
     from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
     return StemmerFactory().create_stemmer()
 
-
 @lru_cache(maxsize=None)
 def stem_kata(kata: str) -> str:
     return _stemmer().stem(kata)
-
 
 def tokenisasi(teks: str):
     kata = re.findall(r"[a-z0-9]+", teks.lower())
     return [stem_kata(k) for k in kata if k not in STOPWORDS_ID and len(k) > 1]
 
-
-# ------------------------------------------------------------
 # Build / cek indeks
-# ------------------------------------------------------------
 def fingerprint() -> str:
-    """Sidik jari input indeks: isi PDF, pengetahuan tambahan, model embedding, ukuran chunk."""
     h = hashlib.sha256()
     for p in daftar_pdf():
         with open(p, "rb") as f:
@@ -64,7 +50,6 @@ def fingerprint() -> str:
     h.update(json.dumps(PENGETAHUAN_TAMBAHAN, sort_keys=True, ensure_ascii=False).encode("utf-8"))
     h.update(f"{config.EMBED_NAME}|{config.MAX_CHARS_CHUNK}".encode("utf-8"))
     return h.hexdigest()
-
 
 def index_up_to_date() -> bool:
     if not (CHUNKS_FILE.exists() and EMB_FILE.exists() and MANIFEST_FILE.exists()):
@@ -75,9 +60,8 @@ def index_up_to_date() -> bool:
         return False
     return manifest.get("fingerprint") == fingerprint()
 
-
 def build_index(embedder=None):
-    """Bangun indeks dari PDF di doc/ dan simpan ke storage/. Mengembalikan (chunks, embeddings)."""
+    # Bangun indeks dari PDF di dan simpan ke storage/. Mengembalikan (chunks, embeddings)
     from .models import load_embedder
 
     chunks = muat_chunks()
@@ -91,16 +75,15 @@ def build_index(embedder=None):
     config.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
     CHUNKS_FILE.write_text(json.dumps(chunks, ensure_ascii=False), encoding="utf-8")
     np.save(EMB_FILE, emb)
-    # manifest ditulis terakhir: jika proses terputus, indeks dianggap usang dan dibangun ulang
+    
     MANIFEST_FILE.write_text(json.dumps(dict(
         fingerprint=fingerprint(), jumlah_chunk=len(chunks), embed_model=config.EMBED_NAME,
     )), encoding="utf-8")
     log.info("Indeks tersimpan di %s", config.STORAGE_DIR)
     return chunks, emb
 
-
 def ensure_index(embedder=None) -> bool:
-    """Bangun indeks bila belum ada / PDF berubah. Return True jika dibangun ulang."""
+    # Bangun indeks bila belum ada / PDF berubah. Return True jika dibangun ulang.
     if index_up_to_date():
         log.info("Indeks sudah terbaru, tidak perlu dibangun ulang.")
         return False
@@ -108,16 +91,12 @@ def ensure_index(embedder=None) -> bool:
     build_index(embedder)
     return True
 
-
-# ------------------------------------------------------------
-# Knowledge base (dipakai saat server berjalan)
-# ------------------------------------------------------------
+# Knowledge base
 @dataclass
 class KnowledgeBase:
     chunks: list[dict[str, Any]]
     faiss_index: Any
     bm25: Any
-
 
 def load_knowledge_base() -> KnowledgeBase:
     import faiss

@@ -1,8 +1,5 @@
-"""Konfigurasi terpusat.
+# Konfigurasi terpusat.
 
-Semua nilai dibaca dari environment variable / file `.env` (lihat `.env.example`).
-Parameter retrieval & chunking sama dengan cell Konfigurasi di notebook.
-"""
 import os
 from pathlib import Path
 
@@ -37,28 +34,29 @@ def _bool(nama: str, default: bool) -> bool:
     return nilai.strip().lower() in {"1", "true", "yes", "y", "on"}
 
 
-# ---- Folder ----
-DOC_DIR = Path(_str("DOC_DIR", str(BASE_DIR / "doc")))            # taruh PDF SOP di sini
-STORAGE_DIR = Path(_str("STORAGE_DIR", str(BASE_DIR / "storage")))  # hasil indeks (dibuat otomatis)
+# Folder
+DOC_DIR = Path(_str("DOC_DIR", str(BASE_DIR / "doc")))
+STORAGE_DIR = Path(_str("STORAGE_DIR", str(BASE_DIR / "storage")))
 
-# ---- Model lokal (embedding & reranker, berjalan di server) ----
+# Model lokal (embedding & reranker, berjalan di server)
 EMBED_NAME = _str("EMBED_NAME", "BAAI/bge-m3")
 RERANK_NAME = _str("RERANK_NAME", "BAAI/bge-reranker-v2-m3")
+
 # auto = float16 jika ada GPU, selain itu float32. "bfloat16" menghemat RAM ~50% di CPU (uji dulu kualitasnya).
 TORCH_DTYPE = _str("TORCH_DTYPE", "auto").lower()
 
-# ---- Gemini (LLM) ----
+# Gemini (LLM)
 GEMINI_API_KEY = _str("GEMINI_API_KEY")
-GEMINI_MODEL = _str("GEMINI_MODEL", "gemini-3.6-flash")                 # menjawab pertanyaan
-GEMINI_MODEL_REWRITE = _str("GEMINI_MODEL_REWRITE", "gemini-3.5-flash-lite")  # tulis ulang query (tugas ringan)
-# minimal | low | medium | high. Kosongkan untuk tidak mengirim pengaturan thinking.
+GEMINI_MODEL = _str("GEMINI_MODEL", "gemini-3.6-flash")
+GEMINI_MODEL_REWRITE = _str("GEMINI_MODEL_REWRITE", "gemini-3.5-flash-lite")
+
 GEMINI_THINKING_LEVEL = _str("GEMINI_THINKING_LEVEL", "minimal").lower()
 GEMINI_MAX_RETRY = _int("GEMINI_MAX_RETRY", 2)
 
-# ---- Chunking ----
+# Chunking
 MAX_CHARS_CHUNK = _int("MAX_CHARS_CHUNK", 1100)
 
-# ---- Retrieval ----
+# Retrieval
 TOP_K_DENSE = _int("TOP_K_DENSE", 12)
 TOP_K_BM25 = _int("TOP_K_BM25", 12)
 TOP_K_KANDIDAT = _int("TOP_K_KANDIDAT", 20)
@@ -67,17 +65,17 @@ RRF_K = _int("RRF_K", 60)
 RERANK_MIN_SCORE = _float("RERANK_MIN_SCORE", 0.03)
 RERANK_REL_SKOR = _float("RERANK_REL_SKOR", 0.10)
 
-# ---- Generasi ----
+# Generasi
 MAX_NEW_TOKENS = _int("MAX_NEW_TOKENS", 1200)
 MAX_NEW_TOKENS_REWRITE = _int("MAX_NEW_TOKENS_REWRITE", 300)
 MEMORY_TURNS = _int("MEMORY_TURNS", 3)
 USE_QUERY_REWRITE = _bool("USE_QUERY_REWRITE", True)
 
-# ---- API ----
-API_KEY = _str("API_KEY")  # kosong = tanpa autentikasi (hanya untuk development lokal)
+# API
+API_KEY = _str("API_KEY")
 ALLOWED_ORIGINS = [o.strip() for o in _str("ALLOWED_ORIGINS").split(",") if o.strip()]
-RATE_LIMIT_PER_MINUTE = _int("RATE_LIMIT_PER_MINUTE", 20)  # per session_id/IP; 0 = nonaktif
+RATE_LIMIT_PER_MINUTE = _int("RATE_LIMIT_PER_MINUTE", 20)
 MAX_MESSAGE_CHARS = _int("MAX_MESSAGE_CHARS", 1000)
 
-# ---- Database riwayat chat (Neon PostgreSQL) ----
-DATABASE_URL = _str("DATABASE_URL")  # kosong = riwayat disimpan di memori server
+# Database riwayat chat (Neon PostgreSQL)
+DATABASE_URL = _str("DATABASE_URL")

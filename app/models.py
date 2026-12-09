@@ -1,14 +1,9 @@
-"""Pemuatan model embedding & reranker (sentence-transformers).
-
-Import library berat (torch, sentence_transformers) dilakukan di dalam fungsi
-agar modul lain tetap ringan saat di-import.
-"""
+# Pemuatan model embedding & reranker (sentence-transformers).
 import logging
 
 from . import config
 
 log = logging.getLogger(__name__)
-
 
 def get_device() -> str:
     try:
@@ -16,7 +11,6 @@ def get_device() -> str:
         return "cuda" if torch.cuda.is_available() else "cpu"
     except ImportError:
         return "cpu"
-
 
 def _pilih_dtype(device: str):
     import torch
@@ -32,13 +26,9 @@ def _pilih_dtype(device: str):
         return torch.float32
     return peta[pilihan]
 
-
 def _muat_dengan_dtype(buat, dtype):
-    """buat(model_kwargs) -> model. Memuat langsung dalam dtype yang diminta (hemat RAM puncak).
 
-    Nama argumen dtype berbeda antar versi transformers ('torch_dtype' vs 'dtype'),
-    jadi keduanya dicoba bergantian.
-    """
+    # buat(model_kwargs) -> model. Memuat langsung dalam dtype yang diminta.
     import torch
     if dtype == torch.float32:
         return buat({})
@@ -49,7 +39,6 @@ def _muat_dengan_dtype(buat, dtype):
             continue
     return buat({})
 
-
 def load_embedder():
     from sentence_transformers import SentenceTransformer
     device = get_device()
@@ -59,7 +48,6 @@ def load_embedder():
         lambda mk: SentenceTransformer(config.EMBED_NAME, device=device, model_kwargs=mk), dtype)
     embedder.max_seq_length = 512
     return embedder
-
 
 def load_reranker():
     from sentence_transformers import CrossEncoder

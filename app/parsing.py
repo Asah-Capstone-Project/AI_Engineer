@@ -1,13 +1,9 @@
-"""Parsing PDF -> bagian-bagian terstruktur (judul, sub-judul, paragraf, bullet, tabel).
+# Parsing PDF: bagian-bagian terstruktur (judul, sub-judul, paragraf, bullet, tabel).
 
-Disalin apa adanya dari notebook (cell 4). Parser membaca ukuran & ketebalan font untuk
-mengenali judul, indent untuk bullet, mengubah tabel menjadi baris "Kolom: nilai",
-mengurutkan teks sesuai posisi di halaman, dan membuang footer/watermark.
-"""
 import re, os, glob
 import pymupdf
 
-# Perbaikan typo yang ada di dokumen sumber (agar pencarian kata kunci tidak meleset).
+# Perbaikan typo yang ada di dokumen sumber.
 PERBAIKAN_TYPO = [
     (r"\bMemerika\b", "Memeriksa"),
     (r"\bTeksur\b", "Tekstur"),
@@ -34,7 +30,7 @@ def _is_bold(span):
     return bool(span["flags"] & 16) or "bold" in span["font"].lower()
 
 def ekstrak_elemen_halaman(page):
-    """Mengembalikan daftar elemen (baris teks & tabel) di satu halaman, urut dari atas ke bawah."""
+    # Mengembalikan daftar elemen (baris teks & tabel)
     tabel = page.find_tables().tables
     rect_tabel = [pymupdf.Rect(t.bbox) + (-3, -3, 3, 3) for t in tabel]
     tinggi = page.rect.height
@@ -78,8 +74,8 @@ def ekstrak_elemen_halaman(page):
     elemen.sort(key=lambda e: (round(e["y0"], 1), e.get("x0", 0)))
     return elemen
 
+# Convert tabel ke teks
 def tabel_ke_teks(rows):
-    """Tabel -> daftar baris 'Kolom: nilai; Kolom: nilai' agar tiap baris berdiri sendiri."""
     if len(rows) < 2:
         return ["- " + " | ".join(c for c in rows[0] if c)]
     header = rows[0]
@@ -89,8 +85,8 @@ def tabel_ke_teks(rows):
         out.append("- " + "; ".join(pasangan))
     return out
 
+# Mengelompokkan ukuran font yang mirip (mis. 21pt & 20pt) menjadi satu level heading.
 def klaster_ukuran(ukuran_list, toleransi=1.5):
-    """Mengelompokkan ukuran font yang mirip (mis. 21pt & 20pt) menjadi satu level heading."""
     peta, level, jangkar = {}, 0, None
     for u in sorted(set(ukuran_list), reverse=True):
         if jangkar is None or jangkar - u > toleransi:
@@ -102,11 +98,8 @@ def klaster_ukuran(ukuran_list, toleransi=1.5):
 def _akhir_kalimat(t):
     return t.rstrip().endswith((".", ":", ";", "?", "!"))
 
+# Membaca satu PDF menjadi daftar 'section'. Setiap section = satu bagian dengan judulnya
 def parse_pdf(path: str):
-    """
-    Membaca satu PDF menjadi daftar 'section'. Setiap section = satu bagian dengan judulnya
-    (breadcrumb judul > sub-judul), isi teks, dan nomor halaman.
-    """
     doc = pymupdf.open(path)
     nama = nama_dokumen(path)
 
@@ -144,9 +137,9 @@ def parse_pdf(path: str):
         return s
 
     cur = section_baru()
-    prev_heading = None   # (ukuran, y1, hal) -> untuk menggabung heading yang terpotong 2 baris
-    prev_body = None      # info baris body terakhir -> untuk menggabung baris yang terpotong
-    kiri_section = None   # posisi x heading terakhir (acuan indent bullet)
+    prev_heading = None
+    prev_body = None
+    kiri_section = None
 
     for e in semua:
         if e["tipe"] == "tabel":
@@ -159,21 +152,22 @@ def parse_pdf(path: str):
         if is_heading:
             uk = round(e["ukuran"], 1)
             teks_h = e["teks"].rstrip(":").strip()
+
             if prev_heading and prev_heading[0] == uk and prev_heading[2] == e["hal"] \
                     and (e["y0"] - prev_heading[1]) < 0.8 * e["ukuran"]:
-                # lanjutan heading yang terpotong baris (mis. "F. INVENTORY ... BAHAN" + "BAKU")
                 lvl, txt, nomor = stack[-1]
                 stack[-1] = (lvl, txt + " " + teks_h, nomor)
                 cur["path"] = [t for _, t, _ in stack]
             else:
                 lvl = level_dari_ukuran[uk]
                 bernomor = bool(re.match(r"^(\d+|[A-Za-z])[.)]\s", teks_h))
+
                 # heading tanpa nomor yang muncul tepat setelah heading bernomor (ukuran font sama)
-                # dianggap anak-nya. Contoh: "2. Product Knowledge" -> "Banana Nugget"
                 if not bernomor and stack:
                     lvl_t, _, nomor_t = stack[-1]
                     if (lvl_t == lvl and nomor_t) or lvl_t == lvl + 0.5:
                         lvl = lvl + 0.5
+
                 stack = [(l, t, n) for l, t, n in stack if l < lvl] + [(lvl, teks_h, bernomor)]
                 cur = section_baru()
             kiri_section = e["x0"]

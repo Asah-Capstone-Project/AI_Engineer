@@ -1,9 +1,7 @@
-"""Prompt & pesan baku (cell 13 notebook): system prompt, prompt rewrite, sapaan, pola regex."""
+# Prompt & pesan baku: system prompt, prompt rewrite, sapaan, pola regex.
 import re
 
-# ------------------------------------------------------------
 # PROMPT
-# ------------------------------------------------------------
 SYSTEM_PROMPT = """Kamu adalah "Asisten SOP Bananettes", chatbot internal untuk owner dan karyawan Bananettes \
 (usaha kuliner home industry di Denpasar, Bali dengan produk Banana Nugget, Banana Strudel, dan Banana Cake).
 

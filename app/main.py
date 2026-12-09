@@ -1,11 +1,5 @@
-"""API chatbot RAG Bananettes (FastAPI).
+# API chatbot RAG Bananettes (FastAPI).
 
-Jalankan lokal :  uvicorn app.main:app --host 0.0.0.0 --port 8000
-Dokumentasi    :  http://localhost:8000/docs   (Swagger, bisa dicoba langsung)
-
-Model embedding/reranker dimuat di thread latar belakang saat server start, sehingga
-/health langsung merespons (status "loading") dan /chat memberi 503 sampai semuanya siap.
-"""
 import logging
 import secrets
 import threading
@@ -30,9 +24,8 @@ log = logging.getLogger("bananettes")
 # Status global server (diisi saat startup)
 state = SimpleNamespace(ready=False, error=None, bot=None, history=None, jumlah_chunk=0)
 
-
 def _muat_semua():
-    """Memuat riwayat DB, model, indeks, dan chatbot. Dijalankan di thread latar belakang."""
+    # Memuat riwayat DB, model, indeks, dan chatbot. Dijalankan di thread latar belakang.
     try:
         from .chatbot import RAGChatbot
         from .history import buat_history_store
@@ -43,7 +36,7 @@ def _muat_semua():
         t0 = time.time()
         state.history = buat_history_store()
         embedder = load_embedder()
-        ensure_index(embedder)                 # membangun indeks bila doc/ berubah / belum ada
+        ensure_index(embedder)
         kb = load_knowledge_base()
         reranker = load_reranker()
         state.bot = RAGChatbot(Retriever(kb, embedder, reranker))
@@ -53,7 +46,6 @@ def _muat_semua():
     except Exception as e:
         log.exception("Gagal memuat chatbot.")
         state.error = f"{type(e).__name__}: {e}"
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -66,10 +58,9 @@ async def lifespan(app: FastAPI):
     if state.history:
         state.history.close()
 
-
 app = FastAPI(
-    title="Bananettes RAG Chatbot API",
-    description="Tanya-jawab SOP Bananettes (Inventory, Pelatihan Karyawan, Pesanan) berbasis RAG + Gemini.",
+    title="Bananettes Chatbot",
+    description="Tanya-jawab SOP Bananettes (Inventory, Pelatihan Karyawan, Pesanan) berbasis RAG",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -83,20 +74,16 @@ if config.ALLOWED_ORIGINS:
         allow_headers=["Content-Type", "X-API-Key"],
     )
 
-
-# ------------------------------------------------------------
 # Keamanan & pembatasan
-# ------------------------------------------------------------
 def verifikasi_api_key(x_api_key: str | None = Header(default=None)):
     if not config.API_KEY:
         return
     if not x_api_key or not secrets.compare_digest(x_api_key, config.API_KEY):
         raise HTTPException(status_code=401, detail="API key tidak valid.")
 
-
 class RateLimiter:
-    """Pembatas sederhana (di memori): maksimal N permintaan per menit per kunci."""
 
+    # Pembatas sederhana (di memori): maksimal N permintaan per menit per kunci.
     def __init__(self, per_menit: int):
         self.per_menit = per_menit
         self._hits: dict[str, deque] = defaultdict(deque)
@@ -113,19 +100,16 @@ class RateLimiter:
             if len(dq) >= self.per_menit:
                 return False
             dq.append(now)
-            if len(self._hits) > 10000:   # bersihkan kunci lama agar memori tidak membengkak
+            if len(self._hits) > 10000:
                 for k in [k for k, v in self._hits.items() if not v or now - v[-1] > 60]:
                     self._hits.pop(k, None)
             return True
 
-
 limiter = RateLimiter(config.RATE_LIMIT_PER_MINUTE)
-
 
 def _ip_klien(request: Request) -> str:
     xff = request.headers.get("x-forwarded-for", "")
     return xff.split(",")[0].strip() or (request.client.host if request.client else "unknown")
-
 
 def _pastikan_siap():
     if state.error:
@@ -134,14 +118,10 @@ def _pastikan_siap():
         raise HTTPException(status_code=503, detail="Chatbot masih dimuat, coba lagi sebentar.",
                             headers={"Retry-After": "15"})
 
-
-# ------------------------------------------------------------
 # Endpoint
-# ------------------------------------------------------------
 @app.get("/", include_in_schema=False)
 def root():
     return {"service": "Bananettes RAG Chatbot API", "docs": "/docs", "health": "/health"}
-
 
 @app.get("/health", summary="Cek status server")
 def health():
@@ -153,7 +133,6 @@ def health():
         "llm_model": config.GEMINI_MODEL,
         "error": state.error,
     }
-
 
 @app.post("/chat", response_model=ChatResponse, dependencies=[Depends(verifikasi_api_key)],
           summary="Kirim pertanyaan ke chatbot")
@@ -184,13 +163,11 @@ def chat(req: ChatRequest, request: Request):
         elapsed_seconds=round(hasil["waktu"], 2),
     )
 
-
 @app.post("/reset", response_model=ResetResponse, dependencies=[Depends(verifikasi_api_key)],
           summary="Hapus riwayat satu sesi (mulai percakapan baru)")
 def reset(req: ResetRequest):
     _pastikan_siap()
     return ResetResponse(session_id=req.session_id, deleted_turns=state.history.hapus(req.session_id))
-
 
 @app.get("/history/{session_id}", response_model=HistoryResponse, dependencies=[Depends(verifikasi_api_key)],
          summary="Ambil riwayat percakapan satu sesi (maks. 100 giliran terakhir)")

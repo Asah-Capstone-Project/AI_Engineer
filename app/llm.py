@@ -1,10 +1,5 @@
-"""Pembungkus Gemini API (pengganti Qwen3-8B lokal di notebook).
+# Pembungkus Gemini API.
 
-Format pesan sama dengan notebook: list dict {"role": "system"|"user"|"assistant", "content": str}.
-
-Catatan model Gemini 3.x: parameter sampling (temperature/top_p/top_k) sudah tidak dipakai,
-sehingga tidak dikirim. Kontrol "berpikir" memakai `thinking_level` (bukan `thinking_budget`).
-"""
 import logging
 import time
 
@@ -15,13 +10,10 @@ from . import config
 
 log = logging.getLogger(__name__)
 
-
 class LLMError(RuntimeError):
     """Gagal memanggil Gemini (kunci salah, kuota habis, jaringan, respons kosong, dll.)."""
 
-
 _client = None
-
 
 def _get_client():
     global _client
@@ -31,9 +23,7 @@ def _get_client():
         _client = genai.Client(api_key=config.GEMINI_API_KEY)
     return _client
 
-
 def _konversi(messages):
-    """messages ala OpenAI -> (system_instruction, contents Gemini). Role 'assistant' -> 'model'."""
     sistem, contents = [], []
     for m in messages:
         if m["role"] == "system":
@@ -49,10 +39,9 @@ def _buat_config(sistem, max_new_tokens, pakai_thinking: bool):
     if pakai_thinking and config.GEMINI_THINKING_LEVEL:
         try:
             kwargs["thinking_config"] = types.ThinkingConfig(thinking_level=config.GEMINI_THINKING_LEVEL)
-        except Exception as e:  # SDK lama / nilai tidak valid
+        except Exception as e:
             log.warning("thinking_level tidak dapat dipakai (%s), dikirim tanpa pengaturan thinking.", e)
     return types.GenerateContentConfig(**kwargs)
-
 
 def llm_generate(messages, max_new_tokens: int = config.MAX_NEW_TOKENS, model: str | None = None) -> str:
     model = model or config.GEMINI_MODEL
@@ -69,19 +58,18 @@ def llm_generate(messages, max_new_tokens: int = config.MAX_NEW_TOKENS, model: s
         except errors.APIError as e:
             kode = getattr(e, "code", None)
             pesan = str(getattr(e, "message", "") or e)
-            # Model lama (mis. 2.5) bisa menolak thinking_level -> ulangi tanpa pengaturan thinking.
+
             if kode == 400 and pakai_thinking and "think" in pesan.lower():
                 log.warning("Model %s menolak pengaturan thinking, mengulang tanpa itu.", model)
                 pakai_thinking = False
                 continue
-            # Kesalahan sementara -> coba lagi dengan jeda bertambah.
             if kode in (429, 500, 503, 504) and percobaan < config.GEMINI_MAX_RETRY:
                 percobaan += 1
                 log.warning("Gemini error %s, mencoba ulang (%d/%d)", kode, percobaan, config.GEMINI_MAX_RETRY)
                 time.sleep(2 ** percobaan)
                 continue
             raise LLMError(f"Gemini error {kode}: {pesan[:300]}") from e
-        except Exception as e:  # jaringan, timeout, dll.
+        except Exception as e:
             if percobaan < config.GEMINI_MAX_RETRY:
                 percobaan += 1
                 log.warning("Gagal menghubungi Gemini (%s), mencoba ulang (%d/%d)", e, percobaan, config.GEMINI_MAX_RETRY)
